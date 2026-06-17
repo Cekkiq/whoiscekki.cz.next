@@ -1,0 +1,313 @@
+datasource db {
+  provider = "sqlite"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                String              @id @default(cuid())
+  email             String              @unique
+  passwordHash      String?
+  oauthProvider     String?
+  oauthProviderId   String?
+  name              String?             // Treated as Display Name
+  username          String?             @unique // Case-insensitive uniqueness enforced by app code
+  avatarUrl         String?
+  bannerUrl         String?
+  bio               String?
+  socialLinks       String?             // Stored as JSON string
+  badges            String?             // Comma-separated list of badges (e.g. "USER,ADMIN")
+  lastActiveAt      DateTime            @default(now())
+  status            String              @default("ONLINE") // "ONLINE", "IDLE", "DND", "OFFLINE"
+  
+  oauthUsername     String?
+  oauthConnectedAt  DateTime?
+
+  // Account settings
+  prefTheme         String              @default("LIGHT") // "LIGHT", "DARK", "SYSTEM"
+  prefLanguage      String              @default("en")
+  prefTimezone      String              @default("UTC")
+  
+  // Notification settings
+  notifyChat        Boolean             @default(true)
+  notifyMention     Boolean             @default(true)
+  notifyFriend      Boolean             @default(true)
+  notifyFollow      Boolean             @default(true)
+  notifyFile        Boolean             @default(true)
+  notifySecurity    Boolean             @default(true)
+  notifyEmail       Boolean             @default(true)
+  notifyBrowser     Boolean             @default(true)
+
+  // Privacy settings
+  privacyWhoCanMessage    String        @default("EVERYONE") // "EVERYONE", "FRIENDS", "NOONE"
+  privacyWhoCanFindMe     String        @default("EVERYONE")
+  privacyWhoCanViewProfile String       @default("EVERYONE")
+  privacyWhoCanViewActivity String      @default("EVERYONE")
+  privacyWhoCanSeeFollowers String      @default("EVERYONE")
+  privacyWhoCanSeeFollowing String      @default("EVERYONE")
+  privacySearchVisibility Boolean       @default(true)
+  activityVisibility      Boolean       @default(true)
+  onlineStatusVisibility  Boolean       @default(true)
+
+  emailVerified     DateTime?
+  role              String              @default("USER") // Supports "USER" and "ADMIN"
+  fileStorageLimit  Int                 @default(5120)  // Default: 5120 MB (5GB)
+  fileStorageUsed   Int                 @default(0)     // Current usage in MB
+  phoneNumber       String?
+  lastLoginAt       DateTime?
+  isActive          Boolean             @default(true)
+  mfaEnabled        Boolean             @default(false)
+  mfaSecret         String?
+  passkeyPolicy     String              @default("STRICT") // "STRICT" or "FAST"
+  passkeys          Passkey[]
+  tokens            VerificationToken[]
+  files             File[]
+  createdCodes      StorageCode[]       @relation("CodeCreator")
+  
+  // Social & Networking
+  followers         Follow[]            @relation("UserFollowers")
+  following         Follow[]            @relation("UserFollowing")
+  sentFriendRequests FriendRequest[]    @relation("SentFriendRequests")
+  receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
+
+  // Chat & Messaging
+  conversationMembers ConversationMember[]
+  sentMessages      Message[]           @relation("SentMessages")
+  reactions         MessageReaction[]
+
+  // Notifications
+  receivedNotifications Notification[]   @relation("UserNotifications")
+  sentNotifications     Notification[]   @relation("SenderNotifications")
+
+  // Security logs
+  activeSessions    ActiveSession[]
+  securityLogs      SecurityLog[]
+  backupCodes       BackupCode[]
+
+  privacy_policy_accepted   Boolean            @default(false)
+  privacy_policy_accepted_at DateTime?
+  reportsSent               Report[]           @relation("ReportedBy")
+
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+}
+
+model Passkey {
+  id           String   @id @default(cuid())
+  credentialId String   @unique
+  publicKey    String
+  counter      Int      @default(0)
+  name         String?
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+}
+
+model VerificationToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  type      String   // e.g., "EMAIL_VERIFICATION", "PASSWORD_RESET"
+  expiresAt DateTime
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model File {
+  id             String     @id @default(cuid())
+  originalName   String     // The actual name of the uploaded file (e.g., "notes.pdf")
+  systemName     String     // The randomized storage name on disk (e.g., "clk89g2...5a.bin")
+  mimeType       String
+  sizeInMb       Float      // Precision storage weight
+  createdAt      DateTime   @default(now())
+  userId         String
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  share          FileShare?
+}
+
+model FileShare {
+  id             String    @id @default(cuid())
+  fileId         String    @unique
+  file           File      @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  token          String    @unique
+  userId         String
+  passwordHash   String?
+  expiresAt      DateTime?
+  downloadLimit  Int?
+  downloadsCount Int       @default(0)
+  isRevoked      Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+}
+
+model StorageCode {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  storageAmountMb Int
+  isUsed          Boolean  @default(false)
+  createdById     String?
+  createdBy       User?    @relation("CodeCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower    User     @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+}
+
+model FriendRequest {
+  id         String   @id @default(cuid())
+  senderId   String
+  receiverId String
+  status     String   @default("PENDING") // "PENDING", "ACCEPTED", "REJECTED"
+  createdAt  DateTime @default(now())
+
+  sender     User     @relation("SentFriendRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User     @relation("ReceivedFriendRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+}
+
+model Conversation {
+  id          String               @id @default(cuid())
+  isGroup     Boolean              @default(false)
+  name        String?
+  avatarUrl   String?
+  description String?
+  inviteCode  String?              @unique
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  messages    Message[]
+  members     ConversationMember[]
+}
+
+model ConversationMember {
+  id                String   @id @default(cuid())
+  conversationId    String
+  userId            String
+  role              String   @default("MEMBER") // "OWNER", "ADMIN", "MEMBER"
+  joinedAt          DateTime @default(now())
+  lastReadMessageId String? // to track read receipts
+  isPinned          Boolean  @default(false)
+  isDeleted         Boolean  @default(false)
+
+  conversation      Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String
+  isEdited       Boolean  @default(false)
+  isDeleted      Boolean  @default(false)
+  replyToId      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  conversation   Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User                @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo        Message?            @relation("Replies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies        Message[]           @relation("Replies")
+  attachments    MessageAttachment[]
+  reactions      MessageReaction[]
+}
+
+model MessageAttachment {
+  id        String @id @default(cuid())
+  messageId String
+  fileName  String
+  fileSize  Int
+  fileUrl   String
+  mimeType  String
+
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+model MessageReaction {
+  id        String @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  senderId  String?
+  type      String   // "CHAT", "MENTION", "REPLY", "FRIEND_REQUEST", "FOLLOW", "FILE_SHARED", "SECURITY", "ACCOUNT_UPDATE", "SYSTEM"
+  title     String
+  content   String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  sender    User?    @relation("SenderNotifications", fields: [senderId], references: [id], onDelete: SetNull)
+}
+
+model ActiveSession {
+  id         String   @id @default(cuid())
+  userId     String
+  token      String   @unique
+  userAgent  String?
+  ipAddress  String?
+  location   String?
+  lastActive DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SecurityLog {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   // "LOGIN_SUCCESS", "LOGIN_FAILED", "PASSWORD_CHANGE", "MFA_ENABLED", "MFA_DISABLED", "SECURITY_ALERT"
+  ipAddress String?
+  userAgent String?
+  location  String?
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BackupCode {
+  id        String   @id @default(cuid())
+  userId    String
+  code      String
+  isUsed    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Report {
+  id           String   @id @default(cuid())
+  reporterId   String
+  reporter     User     @relation("ReportedBy", fields: [reporterId], references: [id], onDelete: Cascade)
+  type         String   // "USER", "PROFILE", "MESSAGE", "CHAT_CONTENT", "FILE", "SHARED_LINK"
+  targetId     String   // The ID of the reported entity (e.g. userId, messageId, fileId, shareId)
+  reason       String   // "SPAM", "HARASSMENT", "ABUSE", "INAPPROPRIATE_CONTENT", "MALICIOUS_FILES", "OTHER"
+  description  String
+  status       String   @default("PENDING") // "PENDING", "REVIEWING", "RESOLVED", "REJECTED"
+  adminNotes   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+

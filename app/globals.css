@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme {
+  /* Brand & Accent Colors */
+  --color-primary: #0066cc;
+  --color-primary-focus: #0071e3;
+  --color-primary-dark: #2997ff;
+
+  /* Surfaces */
+  --color-canvas-white: #ffffff;
+  --color-parchment: #f5f5f7;
+  --color-surface-pearl: #fafafc;
+  --color-tile-1: #272729;
+  --color-tile-2: #2a2a2c;
+  --color-tile-3: #252527;
+  --color-surface-black: #000000;
+
+  /* Ink & Text */
+  --color-ink: #1d1d1f;
+  --color-ink-muted-80: #333333;
+  --color-ink-muted-48: #7a7a7a;
+
+  /* Hairlines & Borders */
+  --color-hairline: #e0e0e0;
+  --color-divider-soft: #f0f0f0;
+
+  /* Radii Scale */
+  --radius-apple-none: 0px;
+  --radius-apple-xs: 5px;
+  --radius-apple-sm: 8px;
+  --radius-apple-md: 11px;
+  --radius-apple-lg: 18px;
+  --radius-apple-pill: 9999px;
+
+  /* Spacing Rhythm */
+  --spacing-apple-xxs: 4px;
+  --spacing-apple-xs: 8px;
+  --spacing-apple-sm: 12px;
+  --spacing-apple-md: 17px;
+  --spacing-apple-lg: 24px;
+  --spacing-apple-xl: 32px;
+  --spacing-apple-xxl: 48px;
+  --spacing-apple-section: 80px;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #000000;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.022em;
+}
+
+/* Specific display text styles based on DESIGN.md rules */
+h1, h2, h3, h4, h5, h6 {
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.apple-hero-display {
+  font-size: 56px;
+  line-height: 1.07;
+  letter-spacing: -0.03em;
+}
+
+.apple-display-lg {
+  font-size: 40px;
+  line-height: 1.10;
+  letter-spacing: -0.02em;
+}
+
+.apple-display-md {
+  font-size: 34px;
+  line-height: 1.47;
+  letter-spacing: -0.02em;
+}
+
+.apple-lead {
+  font-size: 28px;
+  line-height: 1.14;
+  letter-spacing: 0.007em;
+}
+
+.apple-tagline {
+  font-size: 21px;
+  line-height: 1.19;
+  letter-spacing: 0.011em;
+}
+
+/* Base interactive elements styling */
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid var(--color-primary-focus);
+  outline-offset: -1px;
+}
+
+button:active, a.apple-btn:active {
+  transform: scale(0.95);
+  transition: transform 0.1s ease;
+}
