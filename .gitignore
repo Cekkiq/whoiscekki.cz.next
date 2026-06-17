@@ -33,8 +33,6 @@ uploads/
 storage/
 tmp/
 temp/
-*.db
-*.db-journal
 
 # IDE configuration files
 .vscode/
